@@ -3,6 +3,24 @@ import jStat from 'jstat';
 import 'katex/dist/katex.min.css';
 import { BlockMath, InlineMath } from 'react-katex';
 
+
+// p-value from t and df. Uses the lower tail so tiny p-values keep their precision.
+const pFromT = (t, df, tailType) => {
+  const oneTail = jStat.studentt.cdf(-Math.abs(t), df);
+  return tailType === 'one-tailed' ? oneTail : 2 * oneTail;
+};
+
+const formatP = (p) => (p < 0.0001 && p > 0 ? p.toExponential(2) : p.toFixed(4));
+
+// Welch's t-test from summary statistics (does not assume equal variances).
+const welchT = (meanA, stdA, nA, meanB, stdB, nB) => {
+  const vA = (stdA * stdA) / nA;
+  const vB = (stdB * stdB) / nB;
+  const t = (meanA - meanB) / Math.sqrt(vA + vB);
+  const df = ((vA + vB) ** 2) / ((vA * vA) / (nA - 1) + (vB * vB) / (nB - 1));
+  return { t, df };
+};
+
 const CalcTTest = () => {
   const getRandomColor = () => {
     const letters = '0123456789ABCDEF';
@@ -53,75 +71,30 @@ const CalcTTest = () => {
   
   const calculatePValues = () => {
     const resultsMatrix = Array(rows.length).fill(null).map(() => Array(rows.length).fill(null));
-  
+
     for (let i = 0; i < rows.length; i++) {
       for (let j = 0; j < rows.length; j++) {
         if (i !== j) {
-          const meanA = rows[i].mean;
-          const stdA = rows[i].std;
-          const nA = rows[i].n;
-          const meanB = rows[j].mean;
-          const stdB = rows[j].std;
-          const nB = rows[j].n;
-  
-          const { tValue, pValFormatted } = calculateTTest(meanA, stdA, nA, meanB, stdB, nB); // Extract tValue and pValFormatted
-          resultsMatrix[i][j] = { pValFormatted, tValue }; // Store both t-value and p-value
+          resultsMatrix[i][j] = calculateTTest(rows[i], rows[j]);
         }
       }
     }
-  
+
     setPValues(resultsMatrix);
   };
-  
-  const calculateTTest = (meanA, stdA, nA, meanB, stdB, nB, isPaired = false) => {
-    let t;
-    let df;
-  
-    if (isPaired) {
-      const differences = rows.map(row => row.meanA - row.meanB); // Replace with actual paired means
-      const meanDiff = jStat.mean(differences);
-      const stdDiff = jStat.stdev(differences, true); // Sample standard deviation
-      const nDiff = differences.length;
-  
-      t = meanDiff / (stdDiff / Math.sqrt(nDiff));
-      df = nDiff - 1; // Degrees of freedom for paired test
-      } else {
-        const varianceType = determineVarianceType();
-        
-        if (varianceType === 'equal') {
-          const pooledStd = Math.sqrt(((nA - 1) * Math.pow(stdA, 2) + (nB - 1) * Math.pow(stdB, 2)) / (nA + nB - 2));
-          t = (meanA - meanB) / (pooledStd * Math.sqrt(1/nA + 1/nB));
-          df = nA + nB - 2;
-        } else {
-          t = (meanA - meanB) / Math.sqrt((Math.pow(stdA, 2) / nA) + (Math.pow(stdB, 2) / nB));
-          df = Math.pow((stdA/nA + stdB/nB), 2) /
-              ((Math.pow(stdA/nA, 2) / (nA - 1)) + (Math.pow(stdB/nB, 2) / (nB - 1)));
-        }
-      }
-    
-      // Check if t is a valid number
-      if (typeof t !== 'number' || isNaN(t)) {
-        alert("You have inputted values that result in error");
-        return { tValue: 'N/A', pValFormatted: 'N/A' }; // Return 'N/A' for the result
-      }
-    
-      // Calculate the two-tailed p-value based on the absolute t-value
-      const pValue = tailType === 'one-tailed'
-        ? 1 - jStat.studentt.cdf(Math.abs(t), df)  // One-tailed
-        : 2 * (1 - jStat.studentt.cdf(Math.abs(t), df));  // Two-tailed
-    
-      // Ensure t is a number before calling .toFixed()
-      const tValue = t.toFixed(4);  // You can adjust precision as needed
-      const pValFormatted = pValue.toFixed(4);  // Format p-value to 4 decimal places
-    
-      return { tValue, pValFormatted };
-    };
-  
 
-  const determineVarianceType = () => {
-    const stdSet = new Set(rows.map(row => row.std));
-    return stdSet.size === 1 && !stdSet.has(0) ? 'equal' : 'unequal';
+  const calculateTTest = (a, b) => {
+    const na = { tValue: 'N/A', pValFormatted: 'N/A' };
+    const meanA = Number(a.mean), stdA = Number(a.std), nA = Number(a.n);
+    const meanB = Number(b.mean), stdB = Number(b.std), nB = Number(b.n);
+    if ([meanA, stdA, nA, meanB, stdB, nB].some(v => !isFinite(v))) return na;
+    if (nA < 2 || nB < 2 || stdA < 0 || stdB < 0) return na;
+
+    const { t, df } = welchT(meanA, stdA, nA, meanB, stdB, nB);
+    if (!isFinite(t) || !isFinite(df)) return na;
+    return { tValue: t.toFixed(4), pValFormatted: formatP(pFromT(t, df, tailType)) };
   };
+
 
   const shouldHighlight = (pVal) => {
     if (highlightCondition === 'less') {

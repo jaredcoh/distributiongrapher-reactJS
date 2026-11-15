@@ -42,7 +42,7 @@ const linkData = [
   { 
     label: 'Plot Distributions using their Means and Standard Deviations', 
     descriptor: 'Input your datasets\' mean and standard deviation to visualize the datasets\'s distributions', 
-    link: '/plot-mean-stdev'
+    link: '/graph-mean-stdev'
   },
   { 
     label: 'Plot Distributions using Copy-and-Pasted Datapoints', 

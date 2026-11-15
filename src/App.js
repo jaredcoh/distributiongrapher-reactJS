@@ -128,6 +128,7 @@ function AppContent() {
         <Route path="/calc-thres-percent" element={<CalcThresPercent />} />
         <Route path="/elim-outliers" element={<CalcOutliers />} />
         <Route path="/" element={<HomePage/>} />
+        <Route path="*" element={<div className="homepage-container"><h2>Page not found</h2><p><Link to="/">Return to the homepage</Link></p></div>} />
       </Routes>
 
       <footer className="app-footer">

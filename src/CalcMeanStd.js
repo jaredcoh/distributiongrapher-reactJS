@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import 'katex/dist/katex.min.css';
 const formatNumber = (probability) => {
-  if (probability < 0.0001 || probability > 100000) {
+  if (probability !== 0 && (Math.abs(probability) < 0.0001 || Math.abs(probability) > 100000)) {
     return probability.toExponential(4);
   }
   if (Math.abs(Math.round(probability) - probability) < Number.EPSILON) {
@@ -94,6 +94,7 @@ function MeanAndStdDev() {
       .trim()                        // Step 1: Trim leading/trailing whitespace
       .replace(/[,\s]+$/, '')        // Step 2: Remove any trailing commas or spaces
       .split(/[,\s]+/)               // Step 3: Split by any sequence of commas or whitespace
+      .filter(s => s !== '')         // Ignore empty entries (e.g. a leading comma)
       .map(Number)                   // Step 4: Convert each to a Number
       .filter(n => !isNaN(n));       // Step 5: Filter out non-numeric entries;
 

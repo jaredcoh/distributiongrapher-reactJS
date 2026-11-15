@@ -28,7 +28,8 @@ const getGrubbsThreshold = (n, alpha) => {
 // Function to determine significant figures
 const findSmallestSignificantValue = (arr) => {
   const significantValues = arr.map(num => {
-    const strNum = num.toString();
+    // toFixed avoids scientific notation (e.g. 1e-7), which hid the decimals
+    const strNum = Number.isInteger(num) ? String(num) : num.toFixed(12).replace(/0+$/, '');
     const trimmed = strNum.replace(/\.?0+$/, '');
     return trimmed.includes('.') ? trimmed.split('.')[1].length : 0;
   });
@@ -69,6 +70,8 @@ const OutliersTest = () => {
       .map(Number) // Convert to numbers
       .filter(val => !isNaN(val)); // Remove any invalid numbers
 
+    if (dataArr.length === 0) return; // nothing to analyze
+
   
     // Calculate initial statistics
     const initialMean = calculateMean(dataArr);
@@ -97,15 +100,16 @@ const OutliersTest = () => {
 
       if (isSmallDataset) {
         const grubbsCriticalValue = getGrubbsThreshold(dataArr.length, alpha);
-        resultData = dataArr.map(val => {
-          const gValue = Math.abs((val - mean) / stdDev);
-          return {
-            value: val,
-            testValue: formatWithSignificantFigures(gValue, 3),
-            criticalValue: formatWithSignificantFigures(grubbsCriticalValue, 3),
-            isOutlier: gValue > grubbsCriticalValue,
-          };
-        });
+        // Grubbs' test removes one point per round: only the most extreme value can be the outlier
+        const gValues = dataArr.map(val => Math.abs((val - mean) / stdDev));
+        const maxG = Math.max(...gValues);
+        const maxIndex = gValues.indexOf(maxG);
+        resultData = dataArr.map((val, k) => ({
+          value: val,
+          testValue: formatWithSignificantFigures(gValues[k], 3),
+          criticalValue: formatWithSignificantFigures(grubbsCriticalValue, 3),
+          isOutlier: k === maxIndex && maxG > grubbsCriticalValue,
+        }));
       } else {
         const zThreshold = getZScoreThreshold(confidence);
         resultData = dataArr.map(val => {

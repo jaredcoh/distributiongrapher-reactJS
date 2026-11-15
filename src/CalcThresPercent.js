@@ -20,7 +20,7 @@ function NormalDistributionCalculator() {
 
 
   const calculateExpectedSamples = () => {
-    if (!probability || !totalSamples) {
+    if (probability === null || probability === undefined || !totalSamples) {
       setExpectedSamples('Please calculate a probability first and enter total samples.');
       return;
     }
@@ -40,8 +40,8 @@ function NormalDistributionCalculator() {
     const stDev = parseFloat(stdDev);
     const percent = parseFloat(percentInput) / 100;
     
-    if (isNaN(avg) || isNaN(stDev) || stDev <= 0 || isNaN(percent) || percent < 0 || percent > 1) {
-      setPercentResult('Please enter valid mean, standard deviation, percent, and number of samples values.');
+    if (isNaN(avg) || isNaN(stDev) || stDev <= 0 || isNaN(percent) || percent <= 0 || percent >= 1) {
+      setPercentResult('Please enter a valid mean, a standard deviation above 0, and a percent between 0 and 100 (exclusive).');
       return;
     }
   
@@ -53,13 +53,13 @@ function NormalDistributionCalculator() {
       case 'left':
         // Find the upper bound for which the cumulative distribution function (CDF) equals percent
         upperBound = avg + jStat.normal.inv(percent, 0, stDev); // Z-score for left-side coverage
-        setPercentResult(`${percent * 100}% of values in this dataset will be less than ${formatNumber(upperBound)}`);
+        setPercentResult(`${parseFloat(percentInput)}% of values in this dataset will be less than ${formatNumber(upperBound)}`);
         break;
   
       case 'right':
         // Find the lower bound for which the cumulative distribution function (CDF) equals 1 - percent
         lowerBound = avg + jStat.normal.inv(1 - percent, 0, stDev); // Z-score for right-side coverage
-        setPercentResult(`${percent * 100}% of values in this dataset will be greater than ${formatNumber(lowerBound)}`);
+        setPercentResult(`${parseFloat(percentInput)}% of values in this dataset will be greater than ${formatNumber(lowerBound)}`);
         break;
   
       case 'symmetric':
@@ -67,7 +67,7 @@ function NormalDistributionCalculator() {
         const zScore = jStat.normal.inv((1 - percent) / 2, 0, 1); // Z-score corresponding to the given percent
         lowerBound = avg + (zScore * stDev); // Lower bound
         upperBound = avg - (zScore * stDev); // Upper bound
-        setPercentResult(`${percent * 100}% of values in this dataset will be between ${formatNumber(lowerBound)} and ${formatNumber(upperBound)}.`);
+        setPercentResult(`${parseFloat(percentInput)}% of values in this dataset will be between ${formatNumber(lowerBound)} and ${formatNumber(upperBound)}.`);
         break;
   
       default:
@@ -80,7 +80,7 @@ function NormalDistributionCalculator() {
     if (typeof probability != "number"){
       return probability
     }
-    if (probability < 0.0001 || probability > 100000) {
+    if (probability !== 0 && (Math.abs(probability) < 0.0001 || Math.abs(probability) > 100000)) {
       return probability.toExponential(4);
     }
     if (Math.abs(Math.round(probability) - probability) < Number.EPSILON) {
@@ -88,12 +88,7 @@ function NormalDistributionCalculator() {
     }
     return probability.toFixed(4);
   };
-  const standardNormalCDF = (x) => {
-    const t = 1 / (1 + 0.2316419 * Math.abs(x));
-    const d = 0.3989423 * Math.exp(-x * x / 2);
-    const probability = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-    return x > 0 ? 1 - probability : probability;
-  };
+  const standardNormalCDF = (x) => jStat.normal.cdf(x, 0, 1);
   const calculateProbability = () => {
     const avg = parseFloat(mean);
     const stDev = parseFloat(stdDev);
@@ -104,36 +99,20 @@ function NormalDistributionCalculator() {
       setProbability(null);
       return;
     }
-    switch (thresholdType) {
-      case 'lower':
-        if (lowerBound === '' || isNaN(lowerBound)) {
-          setResult('Fixable Error: Please enter a valid lower bound value.');
-          setOccurrenceRate(null);
-          setProbability(null);
-          return;
-        }
-      case 'upper':
-        if (upperBound === '' || isNaN(upperBound)) {
-          setResult('Fixable Error: Please enter a valid upper bound value.');
-          setOccurrenceRate(null);
-          setProbability(null);
-          return;
-        }
-      case 'between':
-        if (upperBound === '' || isNaN(upperBound) && lowerBound === '' || isNaN(lowerBound)) {
-          setResult('Fixable Error: Please enter valid lower and upper bound values.');
-          setOccurrenceRate(null);
-          setProbability(null);
-          return;
-        }
-        if (upperBound < lowerBound) {
-          setResult('Fixable Error: Upper bound must be greater than or equal to lower bound.');
-          setOccurrenceRate(null);
-          setProbability(null);
-          return;
-        }
-        break;
-    } 
+    const lo = parseFloat(lowerBound);
+    const hi = parseFloat(upperBound);
+    const needLower = thresholdType === 'lower' || thresholdType === 'between';
+    const needUpper = thresholdType === 'upper' || thresholdType === 'between';
+    const fail = (msg) => {
+      setResult(msg);
+      setOccurrenceRate(null);
+      setProbability(null);
+    };
+    if (needLower && isNaN(lo)) return fail('Fixable Error: Please enter a valid lower bound value.');
+    if (needUpper && isNaN(hi)) return fail('Fixable Error: Please enter a valid upper bound value.');
+    if (thresholdType === 'between' && hi < lo) {
+      return fail('Fixable Error: Upper bound must be greater than or equal to lower bound.');
+    }
     // Z-score calculation
     const calculateZ = (x) => (x - avg) / stDev;
     
@@ -149,7 +128,7 @@ function NormalDistributionCalculator() {
           return;
         }
         const zLower = calculateZ(lowerBound);
-        probability = 1 - standardNormalCDF(zLower); // P(X ≥ lowerBound)
+        probability = standardNormalCDF(-zLower); // P(X ≥ lowerBound), computed from the tail for precision
         boundDescription = `greater than or equal to ${lowerBound}`;
         break;
         
@@ -172,7 +151,7 @@ function NormalDistributionCalculator() {
           setProbability(null);
           return;
         }
-        if (upperBound < lowerBound) {
+        if (parseFloat(upperBound) < parseFloat(lowerBound)) {
           setResult('Fixable Error: Upper bound must be greater than or equal to lower bound.');
           setOccurrenceRate(null);
           setProbability(null);

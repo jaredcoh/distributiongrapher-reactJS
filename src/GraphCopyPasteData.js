@@ -3,6 +3,9 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Legend, ReferenceLine, Re
 import { Box } from '@mui/material';
 import {formatNumber, calculateMeanAndStdDev,generateChartData,getRandomColor, calculateChartRange, lineWidthOptions, lineTypeOptions} from './graphingUtils.js';
 
+// Keep six significant digits (not two decimals) so small-scale data still plots correctly
+const fmtStat = (v) => (Number.isFinite(v) ? String(Number(v.toPrecision(6))) : '');
+
 function NormalDistributionTable() {
   const [distributions, setDistributions] = useState([
     { label: '', color: '#000000', data: '',id: 1, lineWidth: 2, lineType: 'solid' , average: '', stdDev: '' }
@@ -24,12 +27,13 @@ function NormalDistributionTable() {
 
     setSampleOrPopulation(value);
   
-    const updatedDistributions = distributions.filter(dist => dist.data !== '').map(dist => {
+    // Keep every row (rows without data used to be dropped here)
+    const updatedDistributions = distributions.map(dist => {
       const { mean, stdDev } = calculateMeanAndStdDev(dist.data, value);
       return {
         ...dist,
-        average: mean.toFixed(2),
-        stdDev: stdDev.toFixed(2)
+        average: fmtStat(mean),
+        stdDev: fmtStat(stdDev)
       };
     });
   
@@ -87,15 +91,15 @@ function NormalDistributionTable() {
   };
   const handleInputChange = (index, field, value) => {
     const newDistributions = [...distributions];
-    if (field === 'data' && value.trim() !== '' && isNaN(value.trim()[0])) {
-      alert("Please start with a number (For decimals, put 0.01 instead of .01).");
+    if (field === 'data' && value.trim() !== '' && !/^[-+.\d]/.test(value.trim())) {
+      alert("Please start with a number (negative numbers and decimals such as -2 or .5 are fine).");
       return; // Exit the function if validation fails
     }
     newDistributions[index][field] = value;
     if (field === 'data') {
       const { mean, stdDev } = calculateMeanAndStdDev(value, sampleOrPopulation); // Use the correct type (sample/population)
-      newDistributions[index].average = mean.toFixed(2);
-      newDistributions[index].stdDev = stdDev.toFixed(2);
+      newDistributions[index].average = fmtStat(mean);
+      newDistributions[index].stdDev = fmtStat(stdDev);
     }
   
     setDistributions(newDistributions);

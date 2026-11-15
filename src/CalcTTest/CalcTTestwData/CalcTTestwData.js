@@ -42,6 +42,24 @@ function calculateStandardDeviation(variance) {
   return Math.sqrt(variance).toFixed(2);
 }
 
+
+// p-value from t and df. Uses the lower tail so tiny p-values keep their precision.
+const pFromT = (t, df, tailType) => {
+  const oneTail = jStat.studentt.cdf(-Math.abs(t), df);
+  return tailType === 'one-tailed' ? oneTail : 2 * oneTail;
+};
+
+const formatP = (p) => (p < 0.0001 && p > 0 ? p.toExponential(2) : p.toFixed(4));
+
+// Welch's t-test from summary statistics (does not assume equal variances).
+const welchT = (meanA, stdA, nA, meanB, stdB, nB) => {
+  const vA = (stdA * stdA) / nA;
+  const vB = (stdB * stdB) / nB;
+  const t = (meanA - meanB) / Math.sqrt(vA + vB);
+  const df = ((vA + vB) ** 2) / ((vA * vA) / (nA - 1) + (vB * vB) / (nB - 1));
+  return { t, df };
+};
+
 function MeanAndStdDev() {
   const [highlightCondition, setHighlightCondition] = useState('less'); // Dropdown for less/greater
   const [highlightThreshold, setHighlightThreshold] = useState(0.05);  // Input value for threshold
@@ -76,10 +94,6 @@ function MeanAndStdDev() {
     n: 0,    // Add this line
     color: getRandomColor() 
   }]);
-  const determineVarianceType = () => {
-    const stdSet = new Set(rows.map(row => row.std));
-    return stdSet.size === 1 && !stdSet.has(0) ? 'equal' : 'unequal';
-  };
   const areSampleSizesEqual = () => {
     const sampleCounts = rows.map(row => row.count);
     return sampleCounts.every(count => count === sampleCounts[0]);
@@ -121,6 +135,7 @@ function MeanAndStdDev() {
       .trim()                        // Step 1: Trim leading/trailing whitespace
       .replace(/[,\s]+$/, '')        // Step 2: Remove any trailing commas or spaces
       .split(/[,\s]+/)               // Step 3: Split by any sequence of commas or whitespace
+      .filter(s => s !== '')         // Ignore empty entries (e.g. a leading comma)
       .map(Number)                   // Step 4: Convert each to a Number
       .filter(n => !isNaN(n));       // Step 5: Filter out non-numeric entries;
 
@@ -151,75 +166,53 @@ function MeanAndStdDev() {
     setRows(newRows);
   };
 
+  const parseNumbers = (text) =>
+    text.split(/[,\s]+/).filter(s => s !== '').map(Number).filter(n => !isNaN(n));
+
+  const statsOf = (arr) => {
+    const n = arr.length;
+    const mean = arr.reduce((a, b) => a + b, 0) / n;
+    const ss = arr.reduce((a, b) => a + (b - mean) ** 2, 0);
+    const variance = ss / (n - 1); // t-tests always use the sample standard deviation
+    return { n, mean, std: Math.sqrt(variance) };
+  };
+
   const calculatePValues = () => {
     const resultsMatrix = Array(rows.length).fill(null).map(() => Array(rows.length).fill(null));
-  
+    const parsed = rows.map(row => parseNumbers(row.numbers));
+
     for (let i = 0; i < rows.length; i++) {
       for (let j = 0; j < rows.length; j++) {
         if (i !== j) {
-          const meanA = rows[i].mean;
-          const stdA = rows[i].std; // Use std
-          const nA = rows[i].n;     // Use n
-          const meanB = rows[j].mean;
-          const stdB = rows[j].std; // Use std
-          const nB = rows[j].n;     // Use n
-  
-          const { tValue, pValFormatted } = calculateTTest(meanA, stdA, nA, meanB, stdB, nB); // Extract tValue and pValFormatted
-          resultsMatrix[i][j] = { pValFormatted, tValue }; // Store both t-value and p-value
+          resultsMatrix[i][j] = calculateTTest(parsed[i], parsed[j]);
         }
       }
     }
-  
+
     setPValues(resultsMatrix);
   };
-  
-  const calculateTTest = (meanA, stdA, nA, meanB, stdB, nB, isPaired) => {
+
+  const calculateTTest = (a, b) => {
+    const na = { tValue: 'N/A', pValFormatted: 'N/A' };
     let t;
     let df;
-    if (isPaired) {
-      console.log('Paired test');
-      const differences = rows.map(row => row.meanA - row.meanB); // Replace with actual paired means
-      const meanDiff = jStat.mean(differences);
-      const stdDiff = jStat.stdev(differences, true); // Sample standard deviation
-      const nDiff = differences.length;
-  
-      t = meanDiff / (stdDiff / Math.sqrt(nDiff));
-      df = nDiff - 1; // Degrees of freedom for paired test
-      } 
-    else {
-      console.log('UnPaired test');
-      const varianceType = determineVarianceType();
-        
-      if (varianceType === 'equal') {
-        const pooledStd = Math.sqrt(((nA - 1) * Math.pow(stdA, 2) + (nB - 1) * Math.pow(stdB, 2)) / (nA + nB - 2));
-        t = (meanA - meanB) / (pooledStd * Math.sqrt(1/nA + 1/nB));
-        df = nA + nB - 2;
-        } 
-      else {
-        t = (meanA - meanB) / Math.sqrt((Math.pow(stdA, 2) / nA) + (Math.pow(stdB, 2) / nB));
-        df = Math.pow((stdA/nA + stdB/nB), 2) /
-            ((Math.pow(stdA/nA, 2) / (nA - 1)) + (Math.pow(stdB/nB, 2) / (nB - 1)));
-        }
-      }
-      console.log(t);
-    
-      // Check if t is a valid number
-      if (typeof t !== 'number' || isNaN(t)) {
-        alert(`You have inputted values that result in error.\n\nPlease make sure all of your input values are numbers.`);
-        return { tValue: 'N/A', pValFormatted: 'N/A' }; // Return 'N/A' for the result
+
+    if (tTestType === 'paired') {
+      if (a.length !== b.length || a.length < 2) return na;
+      const diffs = a.map((v, k) => v - b[k]);
+      const d = statsOf(diffs);
+      t = d.mean / (d.std / Math.sqrt(d.n));
+      df = d.n - 1;
+    } else {
+      if (a.length < 2 || b.length < 2) return na;
+      const sa = statsOf(a);
+      const sb = statsOf(b);
+      ({ t, df } = welchT(sa.mean, sa.std, sa.n, sb.mean, sb.std, sb.n));
     }
-    
-      // Calculate the two-tailed p-value based on the absolute t-value
-      const pValue = tailType === 'one-tailed'
-        ? 1 - jStat.studentt.cdf(Math.abs(t), df)  // One-tailed
-        : 2 * (1 - jStat.studentt.cdf(Math.abs(t), df));  // Two-tailed
-    
-      // Ensure t is a number before calling .toFixed()
-      const tValue = t.toFixed(4);  // You can adjust precision as needed
-      const pValFormatted = pValue.toFixed(4);  // Format p-value to 4 decimal places
-    
-      return { tValue, pValFormatted };
-    };
+
+    if (!isFinite(t) || !isFinite(df)) return na;
+    return { tValue: t.toFixed(4), pValFormatted: formatP(pFromT(t, df, tailType)) };
+  };
     const shouldHighlight = (pVal) => {
       if (highlightCondition === 'less') {
         return pVal < highlightThreshold;

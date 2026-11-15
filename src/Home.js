@@ -45,7 +45,7 @@ const linkData = [
     link: '/plot-mean-stdev'
   },
   { 
-    label: 'Plot Distriubtions using Copy-and-Pasted Datapoints', 
+    label: 'Plot Distributions using Copy-and-Pasted Datapoints', 
     descriptor: 'Input your datasets\' datapoints to visualize the datasets\'s distributions', 
     link: '/graph-data'
   }
@@ -143,8 +143,8 @@ function Home() {
     <Box className="homepage-container">
       <Box className="top-box">
         <h2 className="welcome-text">Welcome to the Distributions Grapher!</h2>
-        <p className="welcome-text">This is the only website where you can plot an infinite number of datasets' distributions on one graph.</p>
-        <p className="welcome-text">Click on one ofthe boxes below to analyze your data! You can always click on the header to take you back home or to any of the other pages of the site!</p>
+        <p className="welcome-text">This is the only website where you can plot any number of datasets' distributions on one graph.</p>
+        <p className="welcome-text">Click on one of the boxes below to analyze your data! You can always click on the header to take you back home or to any of the other pages of the site!</p>
       </Box>
       
       <Box className="bento-grid">

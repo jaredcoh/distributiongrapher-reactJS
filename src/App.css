@@ -1130,3 +1130,34 @@ body {
   margin-bottom: 30px;
   color: #ffd5d5;
 }
+/* Homepage: stack tiles on small screens */
+@media (max-width: 768px) {
+  .homepage-container {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+  }
+
+  .top-box {
+    padding: 24px 16px;
+  }
+
+  .bento-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+    grid-auto-rows: minmax(110px, auto);
+  }
+
+  .bento-grid .box-link {
+    grid-column: auto !important;
+    grid-row: auto !important;
+  }
+
+  .bento-grid .placeholder-box {
+    display: none !important;
+  }
+
+  .header-title {
+    font-size: 1.3rem;
+  }
+}

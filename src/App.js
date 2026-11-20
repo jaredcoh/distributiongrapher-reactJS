@@ -9,6 +9,7 @@ import CalcTTestHome from './CalcTTest/CalcTTestHome/CalcTTestHome.js';
 import CalcThresPercent from './CalcThresPercent';
 import CalcOutliers from './CalcOutliers';
 import HomePage from './Home.js'
+import { PrivacyPolicy, About, Contact, LearnIndex, Article } from './Pages.js';
 function AppContent() {
   const [showDropdown, setShowDropdown] = useState({ plot: false, calculate: false });
   const location = useLocation(); // Get current location
@@ -33,6 +34,7 @@ function AppContent() {
     '/calc-thres-percent': "Calculate Datasets' Thresholds and Percentages",
     '/': 'Homepage',
     '/elim-outliers': 'Recursively Calculate and Eliminate Outliers for a Dataset',
+    '/learn': 'Learn the Statistics Behind the Tools',
   };
 
   // Get the subtitle based on the current path
@@ -127,11 +129,19 @@ function AppContent() {
         <Route path="/ttest-matrix" element={<CalcTTestHome />} />
         <Route path="/calc-thres-percent" element={<CalcThresPercent />} />
         <Route path="/elim-outliers" element={<CalcOutliers />} />
+        <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/contact" element={<Contact />} />
+        <Route path="/learn" element={<LearnIndex />} />
+        <Route path="/learn/:slug" element={<Article />} />
         <Route path="/" element={<HomePage/>} />
         <Route path="*" element={<div className="homepage-container"><h2>Page not found</h2><p><Link to="/">Return to the homepage</Link></p></div>} />
       </Routes>
 
       <footer className="app-footer">
+        <p>
+          <Link to="/learn">Learn</Link> | <Link to="/about">About</Link> | <Link to="/contact">Contact</Link> | <Link to="/privacy-policy">Privacy Policy</Link>
+        </p>
         <p>
           <a href="https://www.jaredscottcohen.com" target="_blank" rel="noopener noreferrer">
             Website by Jared Cohen (learn more about me here!)

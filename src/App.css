@@ -1161,3 +1161,23 @@ body {
     font-size: 1.3rem;
   }
 }
+
+/* Content pages: privacy, about, contact, learn */
+.content-page {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 30px;
+  background-color: #333333;
+  color: #e6e6e6;
+  border-radius: 8px;
+  text-align: left;
+  line-height: 1.6;
+}
+.content-page h2 { margin-top: 0; }
+.content-page h3 { margin-top: 1.6em; }
+.content-page a { color: #9ecbff; }
+.content-page .learn-list { list-style: none; padding: 0; }
+.content-page .learn-list li { margin-bottom: 18px; }
+@media (max-width: 600px) {
+  .content-page { padding: 18px; }
+}

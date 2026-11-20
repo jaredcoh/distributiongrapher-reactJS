@@ -145,8 +145,9 @@ function Home() {
         <h2 className="welcome-text">Welcome to the Distributions Grapher!</h2>
         <p className="welcome-text">This is the only website where you can plot any number of datasets' distributions on one graph.</p>
         <p className="welcome-text">Click on one of the boxes below to analyze your data! You can always click on the header to take you back home or to any of the other pages of the site!</p>
+        <p className="welcome-text">New to the statistics? Read the <Link to="/learn" style={{ color: '#9ecbff' }}>guides to normal distributions, z-scores, t-tests and outliers</Link>.</p>
       </Box>
-      
+
       <Box className="bento-grid">
         {/* Link boxes */}
         {placedBoxes.map((box, index) => (

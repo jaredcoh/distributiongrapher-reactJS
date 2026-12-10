@@ -1,21 +1,10 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 const CONTACT_EMAIL = 'jaredscohen2000@gmail.com';
 const UPDATED = 'November 2026';
 
-function usePageTitle(title) {
-  useEffect(() => {
-    const previous = document.title;
-    document.title = title;
-    return () => {
-      document.title = previous;
-    };
-  }, [title]);
-}
-
 function Page({ title, children }) {
-  usePageTitle(`${title} | Multiple Normal Distributions Grapher`);
   return (
     <div className="homepage-container">
       <div className="content-page">
@@ -150,7 +139,7 @@ export function Contact() {
   );
 }
 
-const ARTICLES = [
+export const ARTICLES = [
   {
     slug: 'normal-distribution',
     title: 'What Is a Normal Distribution?',
@@ -469,11 +458,6 @@ export function LearnIndex() {
 export function Article() {
   const { slug } = useParams();
   const article = ARTICLES.find((a) => a.slug === slug);
-  usePageTitle(
-    article
-      ? `${article.title} | Multiple Normal Distributions Grapher`
-      : 'Page not found | Multiple Normal Distributions Grapher'
-  );
   if (!article) {
     return (
       <div className="homepage-container">

@@ -10,7 +10,8 @@ import CalcThresPercent from './CalcThresPercent';
 import CalcOutliers from './CalcOutliers';
 import HomePage from './Home.js'
 import { PrivacyPolicy, About, Contact, LearnIndex, Article } from './Pages.js';
-function AppContent() {
+import { ROUTE_META, SITE_NAME, SITE_URL } from './routeMeta.js';
+export function AppContent() {
   const [showDropdown, setShowDropdown] = useState({ plot: false, calculate: false });
   const location = useLocation(); // Get current location
 
@@ -18,6 +19,16 @@ function AppContent() {
   useEffect(() => {
     setShowDropdown({ plot: false, calculate: false });
   }, [location]); // This will trigger every time the location (route) changes
+
+  // Keep the tab title, description and canonical URL in step with the current page
+  useEffect(() => {
+    const path = location.pathname.replace(/(.)\/$/, '$1');
+    const meta = ROUTE_META[path];
+    document.title = meta ? meta.title : `Page not found | ${SITE_NAME}`;
+    if (!meta) return;
+    document.querySelector('meta[name="description"]')?.setAttribute('content', meta.description);
+    document.querySelector('link[rel="canonical"]')?.setAttribute('href', SITE_URL + path);
+  }, [location]);
 
   const toggleDropdown = (option) => {
     setShowDropdown((prev) => ({

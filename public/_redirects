@@ -1,0 +1,2 @@
+# Send the netlify.app address to the real domain so Google sees one copy
+https://distributiongrapher.netlify.app/* https://grapher.jaredscottcohen.com/:splat 301!
